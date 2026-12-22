@@ -9,7 +9,7 @@ Phân tích khả năng tiếp cận và mô phỏng mở rộng mạng lưới 
 - **RQ1 – Khả năng tiếp cận:** Khu vực nào tập trung nhiều người dân ước tính phải đi hơn 1 km theo mạng đường đến BHX gần nhất?
 - **RQ2 – Đề xuất vị trí:** Trong địa giới người dùng chọn, nếu mô phỏng thêm 1–10 cửa hàng, những điểm trên mạng đường nào có thể giúp nhiều người dân trong khu vực nhất tiếp cận BHX trong phạm vi 1 km?
 
-Dashboard gồm hai câu hỏi nghiên cứu và hai phần EDA (dữ liệu gốc, sau xử lý). EDA khảo sát kiểu dữ liệu, dữ liệu thiếu, trùng lặp, giá trị bất thường, phân bố, chất lượng ghép ranh và mạng đường. Cửa hàng và vùng độ phủ có màu riêng; bản đồ sử dụng nền đường phố. Không đánh đồng nhóm chưa xác định tuyến với nhóm ngoài 1 km.
+Dashboard gồm hai câu hỏi nghiên cứu và hai phần EDA (dữ liệu gốc, sau xử lý). EDA khảo sát kiểu dữ liệu, dữ liệu thiếu, trùng lặp, giá trị bất thường, phân bố, chất lượng ghép ranh và mạng đường. Cửa hàng và vùng độ phủ có màu riêng; bản đồ sử dụng nền đường phố. Không đánh đồng nhóm chưa xác định tuyến với nhóm ngoài 1 km. RQ1 giữ ba trạng thái hiện trạng; RQ2 xét cả nhóm no_path đã ghép đường, loại no_snap, dùng mẫu số 13.238.328 người. EDA raw có thể gồm toàn quốc, còn RQ1/RQ2 và demo chỉ trong TP.HCM.
 
 ## Kết quả chính
 
@@ -22,9 +22,11 @@ Dashboard gồm hai câu hỏi nghiên cứu và hai phần EDA (dữ liệu g�
 | Dân số có tuyến mô hình | 12.857.946 |
 | Dân số có tuyến nhưng ngoài 1 km | 2.784.366 |
 | Dân số chưa xác định tuyến | 455.376 |
-| Điểm ứng viên | 19.083 |
+| Điểm ứng viên | 19.347 |
 
 Các số dân là trọng số WorldPop, không phải số người điều tra thực tế. Xem [báo cáo nghiên cứu](hcmc_accessibility/revised/REPORT_DRAFT.md) và [kết quả tổng hợp](results/README.md).
+
+RQ2 dùng Greedy Maximum Coverage, so với Random (100 lần) và Top-K trên cùng tập nhu cầu/ứng viên. K=10 toàn TP.HCM phục vụ thêm 138.977 người theo mô hình; độ phủ RQ2 tăng từ 76,09% lên 77,14%. RQ1 có phân tích độ nhạy 750/1.000/1.250 m và ngưỡng ghép 50/150/300 m. Kiểm chứng 168 × 10 ngân sách và 7 phép Dijkstra độc lập.
 
 ## Chạy trên máy đã có dữ liệu
 
@@ -49,7 +51,9 @@ Repo public **không chứa danh sách tọa độ/địa chỉ cửa hàng BHX,
 ```bash
 # Nếu bắt đầu từ snapshot dữ liệu gốc (có thể tốn nhiều thời gian/RAM):
 bash run_project.sh rebuild
-# Nếu đã có graph, khoảng cách mạng và ma trận ứng viên:
+# Nếu đã có graph, khoảng cách mạng và ma trận ứng viên phiên bản mới:
+# Nếu nâng cấp từ phiên bản chỉ xét routed, chạy lệnh sau một lần trước prepare:
+# bash run_project.sh matrix
 bash run_project.sh prepare
 # Kiểm chứng snapshot hiện tại và mô hình:
 bash run_project.sh verify
@@ -71,6 +75,9 @@ hcmc_accessibility/
     dashboard.py                 # Streamlit
     prepare.py / eda_osm.py      # EDA và xử lý
     model.py / verify.py         # Mô hình và kiểm chứng
+    benchmark.py / sensitivity.py # Thực nghiệm so sánh và độ nhạy
+    data_dictionary.py           # Từ điển dữ liệu và hình quy trình
+    publish_results.py           # Chỉ xuất kết quả tổng hợp public
     .streamlit/config.toml       # Giao diện trắng/đen
     REPORT_DRAFT.md              # Báo cáo
 results/                         # Kết quả tổng hợp snapshot, không có tọa độ cửa hàng

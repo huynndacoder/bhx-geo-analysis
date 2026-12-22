@@ -14,7 +14,29 @@ Nguồn BHX tự thu thập từ danh sách cửa hàng công khai ngày 20/12/2
 | HDX | ZIP GeoJSON admin1/admin2, cập nhật 18/12/2026 | Đa giác hành chính, admin2 3.319 đối tượng |
 | OSM/Geofabrik | PBF Việt Nam (335.981.928 byte) | Các đối tượng OSM và quan hệ mạng |
 
-Raw BHX lưu 10 trường từ từng bản ghi cửa hàng: storeId (định danh), storeLocation/storeAddress (văn bản), lat/lng (tọa độ float), provinceId/districtId/wardId (mã nguồn), isStoreVirtual (boolean), openHour (văn bản). Thêm province_website, observed_at, checkpoint_file từ ngữ cảnh checkpoint. CSV chuẩn hóa thay checkpoint_file bằng source_url. Dữ liệu thu thập hoàn thành 27/27 danh mục của website, ghi số báo cáo và thời điểm, lưu từng checkpoint, phục hồi sau gián đoạn. 12 trường chung của CSV và checkpoint khớp giá trị theo storeId, bao gồm tọa độ (sai số biểu diễn dưới 1e-10 độ). Chi tiết kiểu dữ liệu, số giá trị riêng, mẫu giá trị, null và rỗng theo trường ở outputs/field_profile.csv.
+Raw BHX lưu 10 trường từ từng bản ghi cửa hàng: storeId (định danh), storeLocation/storeAddress (văn bản), lat/lng (tọa độ float), provinceId/districtId/wardId (mã nguồn), isStoreVirtual (boolean), openHour (văn bản). Thêm province_website, observed_at, checkpoint_file từ ngữ cảnh checkpoint. CSV chuẩn hóa thay checkpoint_file bằng source_url. Dữ liệu thu thập hoàn thành 27/27 danh mục của website, ghi số báo cáo và thời điểm, lưu từng checkpoint, phục hồi sau gián đoạn. 12 trường chung của CSV và checkpoint khớp giá trị theo storeId, bao gồm tọa độ (sai số biểu diễn dưới 1e-10 độ). Chi tiết kiểu dữ liệu, số giá trị riêng, mẫu giá trị, null và rỗng theo trường ở outputs/field_profile.csv. EDA raw sử dụng toàn bộ snapshot; hai câu hỏi nghiên cứu, mô phỏng và demo chỉ xét TP.HCM.
+
+### 2.1. Mô tả các biến chính
+| Tên biến | Kiểu | Phạm vi | Ý nghĩa |
+|---|---|---|---|
+| storeId | Int | 4.805 ID duy nhất | Mã cửa hàng |
+| storeAddress, storeLocation | String | Văn bản | Địa chỉ và tên |
+| lat / lng | Float | 8,60–21,91 / 104,48–109,38 | Tọa độ BHX toàn quốc (độ) |
+| openHour | String | 12 giá trị riêng | Giờ mở cửa |
+| isStoreVirtual | Bool | False trong snapshot | Trạng thái cửa hàng ảo |
+| population (WorldPop) | Float | 0–706,55 người/ô hợp lệ TP.HCM | Dân số ước tính; nodata khác 0 |
+| adm2_pcode (HDX) | String | 168 mã TP.HCM | Khóa địa giới |
+| geometry (HDX) | Polygon/MultiPolygon | Ranh hành chính | Ghép tọa độ theo không gian |
+| highway, foot, access, sidewalk (OSM) | Tag | Có thể thiếu tùy trường | Loại đường và quy tắc tiếp cận |
+| snap_m | Float | ≥ 0 m hoặc null | Đoạn nối từ điểm vào đường |
+| network_city150_m | Float | ≥ 0 m hoặc null | Khoảng cách mạng tới BHX hiện hữu trong TP.HCM |
+| status | Category | routed, no_path, no_snap | Trạng thái định tuyến |
+| access_group | Category | covered, outside, unknown | Nhóm RQ1 |
+| new_outside / new_no_path | Float | ≥ 0 người | Dân số được phục vụ thêm từ từng nhóm |
+
+Bảng chi tiết từng trường được sinh tự động trong `results/data_dictionary.csv`.
+
+![Quy trình phân tích](../../results/analysis_pipeline.png)
 
 ## 3. EDA raw — mô tả trước mọi mục tiêu phân tích
 ### 3.1 BHX: tổng quan, missing, bất thường
@@ -56,7 +78,7 @@ OSM PBF có 4.826.819 way, trong đó 3.172.992 có highway tag; không có high
 ### 4.1 Quy trình và lý do
 Chuẩn hóa bản ghi BHX, kiểm tra khóa, tọa độ, và so với checkpoint. Point-in-polygon theo HDX (EPSG:4326) giữ 1.205 điểm trong TP.HCM, 3.600 điểm ngoài phạm vi không được đưa vào phân tích. Nhãn website có 1.206: cửa hàng 9952 tại địa chỉ ghi xã Trừ Văn Thố có tọa độ ngoài đa giác TP.HCM; chưa xác minh vị trí, loại theo quy tắc geometry và giữ trong bảng rà xét. Hai cặp BHX 2115/36695 cách khoảng 4,35 m và 36205/36412 cách 0,93 m, ID/địa chỉ khác; không tự gộp khi chưa xác minh.
 
-Raster: giữ nguyên 469.707 pixel dân số dương, 13.313.323 người ước tính; nodata không impute, 146 pixel 0 không tạo điểm nhu cầu. Diện tích ô tính theo geodesic; mật độ = dân số/diện tích km². Spatial join theo ranh cấp xã: toàn bộ 1.205 cửa hàng, 469.707 ô và 19.083 ứng viên đều khớp đúng một trong 168 đa giác, không điểm chưa gán hay đa gán. Không có geometry cấp xã TP.HCM invalid. Ranh hiển thị đơn giản hóa không dùng để join.
+Raster: giữ nguyên 469.707 pixel dân số dương, 13.313.323 người ước tính; nodata không impute, 146 pixel 0 không tạo điểm nhu cầu. Diện tích ô tính theo geodesic; mật độ = dân số/diện tích km². Spatial join theo ranh cấp xã: toàn bộ 1.205 cửa hàng, 469.707 ô và 19.347 ứng viên đều khớp đúng một trong 168 đa giác, không điểm chưa gán hay đa gán. Không có geometry cấp xã TP.HCM invalid. Ranh hiển thị đơn giản hóa không dùng để join.
 
 ### 4.2 EDA after — đối chiếu raw/clean
 | Đối tượng | Raw | After |
@@ -93,21 +115,51 @@ Toàn TP.HCM ước tính 10.073.580 người có tuyến trong 1 km, 2.784.366 
 
 Thạnh An và Côn Đảo không xác định được tuyến đến BHX trong mô hình; không đánh đồng với ngoài 1km hay xếp như vùng có dữ liệu đầy đủ. Bản đồ choropleth cấp xã có thang màu dân số ngoài ngưỡng, cửa hàng màu riêng, tooltip thông tin và lớp chưa xác định. Bảng đầy đủ trong ward_summary.csv.
 
-## 6. Câu hỏi 2 (RQ2): Đề xuất vị trí cửa hàng trong khu vực được chọn
-Người dùng chọn cấp xã hiện hành (hoặc toàn thành phố) và K từ 1 đến 10. Chỉ xét ứng viên bên trong địa giới đã chọn, tối đa dân số cư trú bên trong địa giới đó chuyển từ quãng đường >1 km xuống ≤1 km. Không giới hạn tuyến hiện tại phải nằm trong địa giới hay BHX đích phải trong địa giới; toàn bộ 1.205 BHX trong thành phố vẫn là nguồn cung. Mẫu số cố định là phần dân số có tuyến của địa giới chọn. Phần unknown không tính là lợi ích mới.
+### 5.1. Phân tích độ nhạy
+Giữ ngưỡng ghép đường 150 m, độ phủ trong nhóm có tuyến ở ngưỡng 750/1.000/1.250 m lần lượt là 67,41%/78,35%/84,16%. Tương quan thứ hạng Spearman trên 166 địa giới có tuyến so với 1 km lần lượt là 0,933 và 0,960 ở hai ngưỡng thay thế; số địa giới chung trong Top 10 là 7 và 6. Kết quả ưu tiên phụ thuộc ngưỡng giả định, dù có độ tương quan cao.
 
-Ứng viên là 19.083 nút đại diện trên đường (lưới 500 m, trong TP.HCM, cách BHX hiện hữu ít nhất 100 m). Ma trận thưa chứa các cặp từ ứng viên đến ô đã có tuyến ngoài 1 km và có thể được phủ trong 1 km. Greedy maximum coverage: mỗi bước chọn điểm có tổng trọng số chưa phủ lớn nhất, bỏ các ô vừa phủ khỏi các bước sau. Dừng nếu không còn lợi ích dương; không ép đủ K. Độ phủ trước = dân số có tuyến ≤1 km / dân số có tuyến; độ phủ sau = (dân số có tuyến ≤1 km + dân số mới được phủ)/cùng mẫu số. Greedy là xấp xỉ; đây không phải tối ưu doanh thu hay thẩm định mặt bằng.
+| Ngưỡng ghép đường | Dân số chưa xác định | Độ phủ có tuyến | Độ phủ xác nhận/tổng dân số |
+|---|---:|---:|---:|
+| 50 m | 1.079.371 | 80,75% | 74,21% |
+| 150 m | 455.376 | 78,35% | 75,67% |
+| 300 m | 406.626 | 78,06% | 75,68% |
 
-| Khu vực chọn K=3 | Ứng viên | Dân số mới trong 1 km | Độ phủ trước | Độ phủ sau |
+Trên cùng tập dân số có tuyến ở cả ba ngưỡng, độ phủ tương ứng là 80,75%, 80,79% và 80,79%. Ngưỡng 150 m làm giảm đáng kể nhóm chưa xác định so với 50 m, trong khi mở rộng đến 300 m chỉ cải thiện nhẹ độ phủ xác nhận toàn TP.HCM. Đây là lựa chọn thực nghiệm, không phải ngưỡng đi bộ chuẩn. Với cùng nhóm có tuyến ở cấu hình chính, khoảng cách Haversine cho 11.248.480 người trong 1 km, còn mạng đường cho 10.073.580, chênh khoảng 1,175 triệu người. Vì vậy khoảng cách chim bay có thể đánh giá cao khả năng tiếp cận.
+
+## 6. Câu hỏi 2 (RQ2): Đề xuất vị trí cửa hàng trong TP.HCM
+Người dùng chọn một trong 168 địa giới hoặc toàn TP.HCM và K từ 1 đến 10. Ứng viên và dân số hưởng lợi đều nằm trong địa giới đã chọn; toàn bộ BHX hiện hữu trong TP.HCM vẫn là nguồn cung. RQ1 giữ nguyên ba nhóm hiện trạng. RQ2 xem xét thêm nhóm no_path (380.381 người) đã ghép được vào đồ thị nhưng chưa tìm thấy tuyến tới cửa hàng hiện hữu. Nhóm no_snap (74.995 người) không được tính lợi ích. Đây là mô phỏng có điều kiện trên đồ thị, không khẳng định nhóm no_path thực tế không có dịch vụ.
+
+Tập ứng viên gồm 19.347 nút đường đại diện theo lưới 500 m, cách BHX hiện hữu ít nhất 100 m. Ma trận thưa gồm 1.197.210 cặp ứng viên–ô dân số chưa được xác nhận phủ trong 1 km. Greedy chọn tuần tự điểm có dân số chưa phủ lớn nhất, dừng khi không còn lợi ích dương. Mẫu số RQ2 cố định là dân số đã ghép đường (routed + no_path), tổng cộng 13.238.328 người. Độ phủ trước mô phỏng là 76,09%; độ phủ sau = (dân số hiện trạng trong ngưỡng + dân số được phủ thêm)/mẫu số. Mẫu số khác RQ1, không so tỷ lệ trực tiếp.
+
+| Khu vực | K | Dân số mới | Gồm no_path | Độ phủ trước | Độ phủ sau |
+|---|---:|---:|---:|---:|---:|
+| Củ Chi | 3 | 16.277 | 0 | 45,42% | 58,88% |
+| Lái Thiêu | 3 | 26.656 | 0 | 55,50% | 73,37% |
+| Long Hải | 3 | 32.609 | 0 | 42,25% | 78,62% |
+| Hiệp Bình | 3 | 18.704 | 7.369 | 65,70% | 75,18% |
+| Côn Đảo | 3 | 5.848 | 5.848 | 0% | 65,68% |
+| Thạnh An | 3 | 1.548 | 1.548 | 0% | 99,78% |
+| Toàn TP.HCM | 10 | 138.977 | 0 | 76,09% | 77,14% |
+
+Các tỷ lệ 0% tại hai địa giới biệt lập là độ phủ xác nhận trong mô hình trên tập ghép đường, không phải kết luận thực địa. Kiểm chứng 7 kịch bản bằng Dijkstra độc lập, không có ô sai phân loại; 168 địa giới × 10 ngân sách đều đạt kiểm tra tính hợp lệ và đơn điệu. Tập ứng viên mở rộng không làm đổi mục tiêu tối đa hóa tổng dân số: ở K=10 toàn thành phố, Greedy vẫn ưu tiên những điểm có lợi ích lớn nhất thuộc nhóm có tuyến ngoài ngưỡng.
+
+### 6.1. So sánh phương pháp
+Ba cách dùng chung ma trận và ngân sách tối đa K: Random lấy mẫu không hoàn lại (100 lần, seed gốc 20261222 cho toàn thành phố, cộng chỉ số địa giới + 1 cho từng địa giới), Top-K xếp theo lợi ích riêng của mỗi điểm, Greedy cập nhật lợi ích chưa phủ. Tất cả tính dân số hợp duy nhất, không cộng trùng. Thời gian đo cho cả đường cong K=1–10 trên ma trận đã chuẩn bị, trung bình mỗi lượt đối với Random. Tổng lợi ích của 168 bài toán cấp xã ứng với 168 ngân sách riêng biệt, khác kịch bản ngân sách chung toàn TP.HCM.
+
+| Khu vực | K | Random (TB) | Top-K | Greedy |
 |---|---:|---:|---:|---:|
-| Củ Chi | 244 | 16.277 | 46,58% | 60,40% |
-| Lái Thiêu | 61 | 26.656 | 59,43% | 78,56% |
-| Long Hải | 109 | 32.609 | 42,26% | 78,64% |
+| Toàn TP.HCM | 10 | 5.938 | 65.245 | 138.977 |
+| Củ Chi | 3 | 3.195 | 8.540 | 16.277 |
+| Lái Thiêu | 3 | 9.829 | 26.231 | 26.656 |
+| Long Hải | 3 | 7.518 | 25.145 | 32.609 |
+| Hiệp Bình | 3 | 4.215 | 18.704 | 18.704 |
+| Côn Đảo | 3 | 1.844 | 4.989 | 5.848 |
+| Thạnh An | 3 | 938 | 1.282 | 1.548 |
 
-Kiểm chứng: chạy lại Dijkstra toàn đồ thị cho ba danh sách K=3 trên, đúng bằng số dân tính từ ma trận thưa, không có ô khác phân loại. Kiểm tra toàn bộ 168 lựa chọn K=3 bảo đảm không đề xuất điểm ngoài địa giới, không chọn trùng, không vượt dân số có tuyến; lựa chọn toàn TP.HCM khớp cấu hình 1km đã kiểm tra trước đó. Dữ liệu chưa đủ để đề xuất tại Côn Đảo/Thạnh An (không xác định tuyến trong mô hình), dashboard trả không xác định thay vì 0% độ phủ. Hiển thị các lựa chọn trên bản đồ đường phố và ranh giới, vị trí BHX, ô được phủ thêm; tải danh sách tọa độ và lợi ích.
+Trong kịch bản toàn thành phố K=10, Greedy tăng 113,01% so với Top-K. Với K=3 ở 168 địa giới, Greedy thắng 123, hòa 45 và thua 0 trường hợp so với Top-K. Kết quả không đảm bảo Greedy tối ưu toàn cục; bảng đầy đủ gồm cả trường hợp hòa và độ lệch chuẩn Random được lưu trong results. Dashboard trình bày đường cong lợi ích tích lũy và lợi ích biên để đánh giá việc mở thêm cửa hàng.
 
 ## 7. Kết luận và giới hạn
-Thay vì phân tích nhiều kịch bản khác nhau, dự án tập trung vào việc kiểm tra bốn nguồn raw, lý giải chất lượng dữ liệu và tạo bộ phân tích TP.HCM nhất quán. EDA nhận diện sai khác bộ đếm BHX, các cặp tọa độ gần nhau, thiếu tag tùy chọn OSM và nhóm thiếu tuyến; không tự loại các điểm thống kê bất thường khi hợp lệ. Hai ứng dụng chính là nhận diện khu vực đông dân ở xa BHX và mô phỏng thêm cửa hàng trong địa giới dự kiến. Các kết quả chỉ hỗ trợ khảo sát vì dân số là ước tính, đồ thị chưa xác minh thực địa, dữ liệu mặt bằng, sức chứa, đối thủ và hành vi mua chưa có. Cần xác minh các trường hợp gần trùng tọa độ và vị trí ngoài ranh trước khi dùng để quyết định mở cửa hàng thực tế.
+Đề tài tích hợp dữ liệu tự thu thập và nguồn bổ trợ để phân tích khả năng tiếp cận BHX tại TP.HCM. Khoảng 2,78 triệu người có tuyến nhưng ngoài ngưỡng 1 km, 455 nghìn người chưa xác định tuyến. Mô phỏng mở rộng tính thêm nhóm no_path, giúp xem xét các khu vực như Côn Đảo và Thạnh An. So sánh Greedy với Top-K cho thấy lợi ích của việc tránh chồng lấn vùng phủ. Kết quả còn phụ thuộc ngưỡng ghép đường, ngưỡng tiếp cận và chất lượng dữ liệu. Dân số là ước tính, chưa xác minh thực địa, mặt bằng, sức chứa, đối thủ hay hành vi mua; chỉ dùng để khoanh vùng khảo sát.
 
 ## Nguồn
 - BHX: https://www.bachhoaxanh.com/he-thong-sieu-thi (thu thập 20/12/2026).

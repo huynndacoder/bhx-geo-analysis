@@ -50,8 +50,8 @@
   "covered_population": 10073580.15167179,
   "outside_population": 2784366.3313846313,
   "unknown_population": 455376.47740944545,
-  "candidate_count": 19083,
-  "matrix_records": 1193381,
+  "candidate_count": 19347,
+  "matrix_records": 1197210,
   "raster": {
     "shape_full": [
       17977,

@@ -51,14 +51,14 @@ html,body,[data-testid="stAppViewContainer"],[data-testid="stMain"],[data-testid
 px.defaults.template='plotly_white'
 px.defaults.color_discrete_sequence=['#207760','#e68b43','#226bd7','#d32380','#879e93']
 @st.cache_data
-def data():
+def data(snapshot_version):
     return dict(a=json.loads((O/'audit.json').read_text()),osm=json.loads((O/'osm_eda.json').read_text()),
         raw=pd.read_csv(O/'stores_raw_extracted.csv'),store=pd.read_csv(O/'stores_clean.csv'),
         demand=pd.read_csv(O/'demand_clean.csv.gz'),ward=pd.read_csv(O/'ward_summary.csv'),
         candidate=pd.read_csv(O/'candidates_clean.csv'),geo=json.loads((O/'wards_display.geojson').read_text()),
         fields=pd.read_csv(O/'field_profile.csv'),num=pd.read_csv(O/'numeric_profile.csv'))
 @st.cache_resource
-def model(): return load_model()
+def model(snapshot_version): return load_model()
 required_outputs = (
     'audit.json', 'osm_eda.json', 'stores_raw_extracted.csv', 'stores_clean.csv',
     'demand_clean.csv.gz', 'ward_summary.csv', 'candidates_clean.csv',
@@ -66,14 +66,16 @@ required_outputs = (
     'coverage_model.npz', 'raw_checkpoint_counts.csv', 'raster_raw_counts.csv',
     'osm_raw_tags.csv', 'data_flow.csv', 'label_boundary_review.csv',
     'nearby_store_review.csv', 'unknown_routes.csv', 'density_outlier_review.csv',
-    'route_outlier_review.csv',
+    'route_outlier_review.csv','rq2_scope_population.csv','benchmark_results.csv','benchmark_summary.csv',
+    'threshold_sensitivity.csv','snap_sensitivity.csv','ranking_stability.csv','distance_comparison.csv','data_dictionary.csv',
 )
 missing_outputs = [name for name in required_outputs if not (O / name).is_file()]
+missing_outputs += [f'figures/{name}' for name in ('eda_raw_stores.png','eda_population.png','eda_network.png','analysis_pipeline.png') if not (P/'figures'/name).is_file()]
 if missing_outputs:
     st.error('Chưa có đầy đủ dữ liệu phục vụ dashboard. Khôi phục snapshot cục bộ và chạy pipeline theo README để tạo các tệp đầu ra.')
     st.caption('Tệp còn thiếu: ' + ', '.join(missing_outputs))
     st.stop()
-D=data();a=D['a'];W=D['ward'];S=D['store'];raw=D['raw'];demand=D['demand'];C=D['candidate'];geo=D['geo']
+D=data((O/'audit.json').stat().st_mtime_ns);a=D['a'];W=D['ward'];S=D['store'];raw=D['raw'];demand=D['demand'];C=D['candidate'];geo=D['geo']
 f=lambda x:f'{x:,.0f}'
 pct=lambda x:f'{x:.2f}%' if pd.notna(x) else 'Không xác định'
 if 'bhx_page' not in st.session_state:
@@ -99,7 +101,7 @@ COL_LABELS={
     'storeId':'Mã BHX','storeAddress':'Địa chỉ cửa hàng','lat':'Vĩ độ','lng':'Kinh độ','province_website':'Địa phương trên website','in_city':'Trong TP.HCM','nearest_other_store_id':'Mã BHX gần nhất khác','nearest_other_store_km':'Khoảng cách đến BHX đó (km)',
     'ward_name':'Phường / xã / đặc khu','ward_code':'Mã địa giới','area_km2':'Diện tích (km²)','population':'Dân số ước tính','density_per_km2':'Mật độ (người/km²)','store_count':'Số BHX','stores_per_10000':'BHX / 10.000 dân',
     'outside':'Dân số ngoài 1 km','outside_pct_routed':'Tỷ lệ ngoài 1 km (%)','unknown':'Chưa xác định tuyến','unknown_pct':'Tỷ lệ chưa xác định (%)','coverage_pct_routed':'Độ phủ nhóm có tuyến (%)',
-    'step':'Thứ tự chọn','marginal_population':'Dân số được phục vụ thêm','cumulative_population':'Dân số được phục vụ thêm (lũy kế)','cell_id':'Mã ô dân số','cell_area_km2':'Diện tích ô (km²)','population_density_per_km2':'Mật độ ô (người/km²)','snap_m':'Khoảng cách ghép đường (m)','network_city150_m':'Khoảng cách mạng (m)','ward_index':'Chỉ số địa giới','access_group':'Nhóm tiếp cận'
+    'new_outside':'Tiếp cận thêm: ngoài 1 km','new_no_path':'Tiếp cận thêm: chưa có tuyến','sample':'Tập so sánh','comparable_wards':'Số địa giới có tuyến','routed_population':'Dân số có tuyến','covered_population':'Dân số trong 1 km','unknown_population':'Dân số chưa xác định','confirmed_pct_all':'Độ phủ xác nhận / tổng dân số (%)','step':'Thứ tự chọn','marginal_population':'Dân số được phục vụ thêm','cumulative_population':'Dân số được phục vụ thêm (lũy kế)','cell_id':'Mã ô dân số','cell_area_km2':'Diện tích ô (km²)','population_density_per_km2':'Mật độ ô (người/km²)','snap_m':'Khoảng cách ghép đường (m)','network_city150_m':'Khoảng cách mạng (m)','ward_index':'Chỉ số địa giới','access_group':'Nhóm tiếp cận'
 }
 def show_table(df):
     display=df.copy()
@@ -112,8 +114,11 @@ def show_table(df):
     st.dataframe(display.rename(columns=COL_LABELS),hide_index=True,width='stretch')
 def csv(df,name,label='Tải bảng CSV'):
     st.download_button(label,df.to_csv(index=False).encode('utf-8-sig'),name,'text/csv')
-def streetmap(fig,center=None,zoom=8.3,height=590):
-    fig.update_layout(map=dict(style='open-street-map',center=center or dict(lat=10.82,lon=106.89),zoom=zoom),height=height,margin=dict(l=0,r=0,t=38,b=0),legend=dict(orientation='h',y=1.015,x=0,font=dict(size=11)),paper_bgcolor='white')
+def streetmap(fig,center=None,zoom=None,height=590):
+    # Fit the complete current city, including Côn Đảo.
+    if center is None:center=dict(lat=10.06,lon=106.95)
+    if zoom is None:zoom=7.0
+    fig.update_layout(map=dict(style='open-street-map',center=center,zoom=zoom),height=height,margin=dict(l=0,r=0,t=38,b=0),legend=dict(orientation='h',y=1.015,x=0,font=dict(size=11)),paper_bgcolor='white')
     return fig
 def store_layer(fig,ss=S):
     if len(ss):fig.add_trace(go.Scattermap(name='BHX hiện hữu',lat=ss.lat,lon=ss.lng,mode='markers',showlegend=True,marker=dict(color='#126be0',size=7,opacity=.72),text=ss.storeAddress,hovertemplate='%{text}<extra>BHX</extra>'))
@@ -128,6 +133,8 @@ if page=='raw':
     st.write('Nhóm tự thu thập danh sách cửa hàng BHX và lưu dữ liệu thành 27 file JSON. Ngoài ra, nhóm sử dụng WorldPop để lấy dân số, HDX để xác định địa giới hành chính và OpenStreetMap để xây dựng mạng đường.')
     m1,m2,m3,m4=st.columns(4)
     m1.metric('File JSON',a['raw_checkpoints']);m2.metric('Bản ghi BHX',f(a['raw_rows']));m3.metric('Số trường dữ liệu',a['raw_fields']);m4.metric('Ô null / rỗng',f(a['raw_null_cells']+a['raw_blank_cells']))
+    st.subheader('Mô tả biến dữ liệu')
+    dd=pd.read_csv(O/'data_dictionary.csv');show_table(dd[dd.source.isin(['BHX raw toàn quốc','Nguồn bổ trợ'])].rename(columns={'domain':'Phạm vi','missing':'Số giá trị thiếu','meaning':'Ý nghĩa'}))
     st.subheader('Cấu trúc và chất lượng dữ liệu BHX')
     show_table(D['fields'].query("source=='BHX checkpoint'"))
     with st.expander('Xem 10 bản ghi gốc'):
@@ -159,6 +166,10 @@ elif page=='after':
     st.title('EDA dữ liệu sau xử lý')
     st.caption('Đối chiếu với dữ liệu gốc để xem những bản ghi nào được giữ lại và lý do.')
     show_table(pd.read_csv(O/'data_flow.csv'))
+    st.subheader('Quy trình phân tích')
+    st.image(str(P/'figures/analysis_pipeline.png'),width='stretch')
+    with st.expander('Mô tả biến sau xử lý'):
+        dd=pd.read_csv(O/'data_dictionary.csv');show_table(dd[~dd.source.isin(['BHX raw toàn quốc','Nguồn bổ trợ'])].rename(columns={'domain':'Phạm vi','missing':'Số giá trị thiếu','meaning':'Ý nghĩa'}))
     st.subheader('Cửa hàng BHX trong TP.HCM')
     st.write(f"Website ghi nhận {f(a['city_label_raw_rows'])} cửa hàng thuộc TP.HCM. Sau khi đối chiếu tọa độ với ranh giới hành chính, nhóm giữ lại {f(a['after_city_stores'])} cửa hàng. Một điểm nằm ngoài địa giới được đưa vào bảng rà soát để kiểm tra sau.")
     show_table(pd.read_csv(O/'label_boundary_review.csv'))
@@ -192,26 +203,43 @@ elif page=='access':
     map_left,map_right=st.columns([3,1],vertical_alignment='bottom')
     metric=map_left.selectbox('Chỉ số hiển thị trên bản đồ',['Dân số ngoài 1 km','Tỷ lệ ngoài 1 km (có tuyến)','Dân số chưa xác định tuyến','Mật độ dân số'])
     z={'Dân số ngoài 1 km':'outside','Tỷ lệ ngoài 1 km (có tuyến)':'outside_pct_routed','Dân số chưa xác định tuyến':'unknown','Mật độ dân số':'density_per_km2'}[metric]
-    fig=go.Figure();ward_poly(fig,W,z,metric)
+    fig=go.Figure()
+    if z in ('outside','outside_pct_routed'):
+        no_route=W[W.routed_population.eq(0)]
+        if len(no_route):fig.add_trace(go.Choroplethmap(geojson=geo,locations=no_route.ward_code,z=np.ones(len(no_route)),featureidkey='properties.ward_code',colorscale=[[0,'#9ca3af'],[1,'#9ca3af']],showscale=False,marker_opacity=.65,name='Chưa có tuyến',text=no_route.ward_name,hovertemplate='%{text}: chưa xác định tuyến<extra></extra>'))
+        ward_poly(fig,W[W.routed_population.gt(0)],z,metric)
+    else:ward_poly(fig,W,z,metric)
     if map_right.checkbox('Hiện cửa hàng BHX',True):store_layer(fig)
     st.plotly_chart(streetmap(fig),width='stretch')
-    rank=W.sort_values(z,ascending=False)
+    if z in ('outside','outside_pct_routed'):st.caption('Địa giới màu xám: chưa xác định được tuyến cho toàn bộ dân số trong mô hình.')
+    rank=(W[W.routed_population.gt(0)] if z in ('outside','outside_pct_routed') else W).sort_values(z,ascending=False)
+    full_rank=W.sort_values(z,ascending=False)
     st.subheader('10 khu vực đứng đầu theo chỉ số đã chọn')
     st.plotly_chart(px.bar(rank.head(10).iloc[::-1],x=z,y='ward_name',orientation='h',labels={z:metric,'ward_name':'Đơn vị cấp xã'},color_discrete_sequence=['#d06b2c'],height=380),width='stretch')
     st.subheader('Kết quả theo 168 phường, xã và đặc khu')
-    show_table(rank[['ward_name','population','density_per_km2','store_count','outside','outside_pct_routed','unknown','unknown_pct','coverage_pct_routed']])
+    show_table(full_rank[['ward_name','population','density_per_km2','store_count','outside','outside_pct_routed','unknown','unknown_pct','coverage_pct_routed']])
     st.caption('Khi đánh giá thứ hạng, cần xem thêm tỷ lệ dân số chưa xác định được tuyến. Thiếu dữ liệu mạng đường không có nghĩa là khu vực đó thiếu cửa hàng.')
-    csv(rank,'rq1_kha_nang_tiep_can.csv','Tải kết quả RQ1 (CSV)')
+    csv(full_rank,'rq1_kha_nang_tiep_can.csv','Tải kết quả RQ1 (CSV)')
+    with st.expander('Kiểm tra độ nhạy của kết quả',expanded=False):
+        t=pd.read_csv(O/'threshold_sensitivity.csv')
+        st.plotly_chart(px.line(t,x='threshold_m',y='coverage_pct_routed',markers=True,labels={'threshold_m':'Ngưỡng tiếp cận (m)','coverage_pct_routed':'Độ phủ nhóm có tuyến (%)'}),width='stretch')
+        show_table(pd.read_csv(O/'ranking_stability.csv').rename(columns={'threshold_m':'Ngưỡng (m)','spearman_vs_1000':'Tương quan thứ hạng Spearman','top10_overlap':'Số địa giới chung trong Top 10'}))
+        snap=pd.read_csv(O/'snap_sensitivity.csv')
+        st.plotly_chart(px.bar(snap[snap['sample'].eq('all')],x='snap_m',y='unknown_population',labels={'snap_m':'Ngưỡng ghép đường (m)','unknown_population':'Dân số chưa xác định'}),width='stretch')
+        show_table(snap[['snap_m','sample','routed_population','covered_population','unknown_population','coverage_pct_routed','confirmed_pct_all']].replace({'sample':{'all':'Toàn bộ','matched':'Cùng tập có tuyến'}}).rename(columns={'snap_m':'Ngưỡng ghép đường (m)'}))
+        st.caption('So sánh matched sử dụng đúng nhóm có tuyến ở cả ba ngưỡng; cấu hình chính vẫn là 1.000 m và 150 m.')
+        dist=pd.read_csv(O/'distance_comparison.csv')
+        st.plotly_chart(px.bar(dist,x='method',y='covered_population',labels={'method':'Phương pháp đo khoảng cách','covered_population':'Dân số trong 1 km (cùng mẫu)'}),width='stretch')
 else:
     st.title('RQ2 · Đề xuất vị trí cửa hàng')
-    st.write('Nếu mở thêm cửa hàng ở một phường, xã hoặc đặc khu, nên chọn vị trí nào để nhiều người dân đang ở xa BHX có thể tiếp cận cửa hàng trong phạm vi 1 km?')
+    st.write('Nếu mở thêm cửa hàng trong TP.HCM, nên chọn những điểm nào để nhiều người dân chưa có độ phủ được xác nhận có thể tiếp cận BHX trong phạm vi 1 km?')
     # adm2 codes remain authoritative; labels not assumed unique across the country.
     rows=W.sort_values('ward_name');opts=['ALL']+rows.ward_code.tolist();labels={'ALL':'Toàn TP.HCM'}|dict(zip(rows.ward_code,rows.ward_name))
     default=W.sort_values('outside',ascending=False).ward_code.iloc[0]
     l,r=st.columns([2,1])
     scope=l.selectbox('Phường / xã / đặc khu',opts,index=opts.index(default),format_func=labels.get)
     k=r.slider('Số cửa hàng dự kiến mở',1,10,3)
-    modeldata=model()
+    modeldata=model((O/'coverage_model.npz').stat().st_mtime_ns)
     wi=None if scope=='ALL' else int(rows.loc[rows.ward_code.eq(scope)].index[0])
     # Ward summary order corresponds to admin2 code sort; assert instead of assume index.
     if scope!='ALL':
@@ -224,23 +252,28 @@ else:
     else:
         ww=W[W.ward_code.eq(scope)];total=float(ww.population.iloc[0]);unknown=float(ww.unknown.iloc[0]);ss=S[S.ward_code.eq(scope)]
         assert (seq.ward_code==scope).all()
-    st.caption(f"{labels[scope]} có {f(total)} người theo dữ liệu dân số ước tính, trong đó {f(unknown)} người chưa xác định được tuyến. Có {sol['eligible']:,} vị trí để xem xét.")
+    no_snap=max(0.,total-sol['eligible_population'])
+    st.caption(f"{labels[scope]} có {f(total)} người ước tính; {f(sol['no_path_population'])} người đã ghép đường nhưng chưa có tuyến đến BHX, {f(no_snap)} người chưa ghép được. Có {sol['eligible']:,} ứng viên.")
     m1,m2,m3,m4=st.columns(4)
     m1.metric('Dân số tiếp cận thêm',f(sol['newly_covered']))
     m2.metric('Độ phủ trước khi mở',pct(sol['before_pct']))
     m3.metric('Độ phủ sau khi mở',pct(sol['after_pct']))
     m4.metric('Số vị trí đề xuất',f"{sol['selected']}/{k}")
-    if sol['selected']<k:st.warning('Nhóm chỉ đề xuất các vị trí giúp thêm người dân tiếp cận BHX trong 1 km. Khu vực này chưa có đủ vị trí đáp ứng điều kiện theo dữ liệu hiện tại.')
-    st.caption('Tỷ lệ độ phủ được tính trên nhóm dân số đã xác định được tuyến.')
+    st.caption(f"Lợi ích gồm {f(sol['new_outside'])} người có tuyến ngoài 1 km và {f(sol['new_no_path'])} người chưa có tuyến đến BHX hiện hữu theo đồ thị.")
+    if sol['selected']<k:st.warning('Nhóm chỉ đề xuất những vị trí có lợi ích dương trên tập nhu cầu đủ điều kiện.')
+    st.caption('Mẫu số RQ2: toàn bộ dân số ghép được vào mạng đường (gồm no_path). Mẫu số này khác tỷ lệ có tuyến của RQ1; vẫn giữ riêng no_snap. Kết quả mô phỏng phụ thuộc chất lượng đồ thị.')
     st.subheader('Thay đổi khả năng tiếp cận')
-    st.plotly_chart(px.bar(pd.DataFrame({'Giai đoạn':['Trước','Sau'],'Trong 1 km':[sol['baseline_covered'],sol['after_covered']],'Ngoài 1 km':[sol['routed_population']-sol['baseline_covered'],sol['routed_population']-sol['after_covered']],'Chưa xác định':[unknown,unknown]}),x='Giai đoạn',y=['Trong 1 km','Ngoài 1 km','Chưa xác định'],color_discrete_map={'Trong 1 km':'#179b7d','Ngoài 1 km':'#df8532','Chưa xác định':'#9aa2a9'},labels={'value':'Dân số ước tính','variable':'Nhóm dân số'},height=310),width='stretch')
+    outside=sol['routed_population']-sol['baseline_covered']; npop=sol['no_path_population']
+    st.plotly_chart(px.bar(pd.DataFrame({'Giai đoạn':['Trước','Sau'],'Trong 1 km':[sol['baseline_covered'],sol['after_covered']],'Ngoài 1 km':[outside,outside-sol['new_outside']],'Chưa có tuyến':[npop,npop-sol['new_no_path']],'Không ghép đường':[no_snap,no_snap]}),x='Giai đoạn',y=['Trong 1 km','Ngoài 1 km','Chưa có tuyến','Không ghép đường'],color_discrete_map={'Trong 1 km':'#179b7d','Ngoài 1 km':'#df8532','Chưa có tuyến':'#9270c4','Không ghép đường':'#9aa2a9'},labels={'value':'Dân số ước tính','variable':'Nhóm dân số'},height=310),width='stretch')
     fig=go.Figure()
     if scope!='ALL':
         g=dict(type='FeatureCollection',features=[f for f in geo['features'] if f['properties']['ward_code']==scope]);ward_poly(fig,ww,g=g)
-        sub=demand[(demand.ward_code.eq(scope)) & (demand.access_group.eq('outside'))].copy()
+        sub=demand[(demand.ward_code.eq(scope)) & (demand.access_group.eq('outside') | demand.status.eq('no_path'))].copy()
         sub['new']=sub.cell_id.isin(sol['cells_newly_covered'])
-        for hit,label,color in [(False,'Vẫn ngoài 1 km','#e88936'),(True,'Tiếp cận thêm','#159880')]:
+        for hit,label,color,kind in [(False,'Vẫn ngoài 1 km','#e88936','outside'),(False,'Chưa có tuyến','#9270c4','no_path'),(True,'Tiếp cận thêm','#159880','all')]:
             v=sub[sub.new.eq(hit)]
+            if kind=='outside': v=v[v.access_group.eq('outside')]
+            if kind=='no_path': v=v[v.status.eq('no_path')]
             if len(v):fig.add_trace(go.Scattermap(name=label,lat=v.lat,lon=v.lng,mode='markers',marker=dict(size=4,color=color,opacity=.6),customdata=v.population,hovertemplate='Dân số ước tính của ô: %{customdata:,.0f}<extra></extra>'))
         suball=demand[demand.ward_code.eq(scope)]
         center=dict(lat=float(suball.lat.median()),lon=float(suball.lng.median())) if len(suball) else None
@@ -255,15 +288,26 @@ else:
             zoom=float(np.clip(np.log2(360*.78*590/(512*span)),8,14))
         else:zoom=11.7
     else:
-        ward_poly(fig,W,'outside','Ngoài 1 km');center=None;zoom=8.3
+        scope_pop=pd.read_csv(O/'rq2_scope_population.csv')
+        combined=W.merge(scope_pop[['ward_code','no_path']],on='ward_code',validate='one_to_one')
+        combined['unconfirmed_eligible']=combined.outside+combined.no_path
+        fig.add_trace(go.Choroplethmap(geojson=geo,locations=combined.ward_code,z=combined.unconfirmed_eligible,featureidkey='properties.ward_code',colorscale='YlOrRd',marker_opacity=.57,marker_line_width=.7,colorbar=dict(title='Người',thickness=15),customdata=combined[['ward_name','outside','no_path']].to_numpy(),hovertemplate='%{customdata[0]}<br>Ngoài 1 km: %{customdata[1]:,.0f}<br>Chưa có tuyến: %{customdata[2]:,.0f}<br>Tổng nhu cầu: %{z:,.0f}<extra></extra>'))
+        center=None;zoom=None
     store_layer(fig,ss)
     if len(seq):
         fig.add_trace(go.Scattermap(name='Điểm mở mới',lat=seq.lat,lon=seq.lng,mode='markers+text',text=seq.step.astype(str),textposition='top right',marker=dict(color='#d32380',size=15),customdata=seq[['step','marginal_population']].to_numpy(),hovertemplate='Điểm %{customdata[0]}<br>Thêm %{customdata[1]:,.0f} người trong 1 km<extra></extra>'))
     st.plotly_chart(streetmap(fig,center,zoom),width='stretch')
-    st.caption('Khi tính tuyến hiện trạng, nhóm vẫn xét các cửa hàng BHX ở khu vực lân cận. Tuy nhiên, khi mở mới, nhóm chỉ tính số dân được phục vụ thêm trong địa giới đã chọn. Khi chọn một phường, xã hoặc đặc khu, các ô màu cam là khu vực vẫn nằm ngoài 1 km, còn màu xanh là khu vực tiếp cận được sau khi mở mới.')
+    st.caption('Tuyến hiện trạng được tính đến tất cả BHX trong TP.HCM, kể cả cửa hàng ngoài phường/xã đang chọn. Tuy nhiên, khi mở mới, nhóm chỉ tính số dân được phục vụ thêm trong địa giới đã chọn. Khi chọn một phường, xã hoặc đặc khu, các ô màu cam vẫn ngoài 1 km, màu tím chưa có tuyến, màu xanh là tiếp cận được sau khi mở mới.')
+    if scope=='ALL':st.caption('Màu nền thể hiện nhu cầu hiện trạng đủ điều kiện RQ2: dân số ngoài 1 km cộng dân số no_path. Các điểm màu hồng là vị trí mô phỏng.')
     st.subheader('Danh sách vị trí đề xuất')
-    show_table(seq[['step','lat','lng','marginal_population','cumulative_population','ward_code']])
+    show_table(seq[['step','lat','lng','marginal_population','cumulative_population','new_outside','new_no_path','ward_code']])
     csv(seq,'rq2_vi_tri_de_xuat.csv','Tải kết quả RQ2 (CSV)')
+    st.subheader('So sánh phương pháp lựa chọn')
+    bench=pd.read_csv(O/'benchmark_results.csv'); bench=bench[bench.ward_code.eq(scope)]
+    st.plotly_chart(px.line(bench,x='k',y='newly_covered',color='method',markers=True,labels={'k':'Số cửa hàng tối đa','newly_covered':'Dân số được phục vụ thêm','method':'Phương pháp'},color_discrete_map={'Greedy':'#179b7d','Top-K':'#df8532','Random':'#879e93'}),width='stretch')
+    show_table(bench.loc[bench.k.eq(k),['method','selected','newly_covered','gain_std','after_pct']].rename(columns={'method':'Phương pháp','selected':'Số điểm','newly_covered':'Dân số tiếp cận thêm','gain_std':'Độ lệch chuẩn','after_pct':'Độ phủ sau (%)'}))
+    st.plotly_chart(px.bar(bench[bench.method.eq('Greedy')],x='k',y='marginal_gain',labels={'k':'Cửa hàng thứ K','marginal_gain':'Dân số được phục vụ thêm tại bước K'}),width='stretch')
+    st.caption('Cùng tập ứng viên và nhu cầu trong TP.HCM; Random lấy trung bình 100 lần, Top-K xếp hạng lợi ích riêng từng điểm, Greedy tính lợi ích chưa trùng lặp.')
     st.warning('Các vị trí đề xuất là điểm trên mạng đường để nhóm khoanh vùng khảo sát. Nhóm chưa xác minh mặt bằng thực tế, đối thủ cạnh tranh hay chi phí, vì vậy kết quả chưa đủ để quyết định mở cửa hàng.')
 st.sidebar.divider()
 st.sidebar.caption('Nguồn dữ liệu: BHX (20/12/2026), HDX, WorldPop 2026 và © OpenStreetMap contributors.')

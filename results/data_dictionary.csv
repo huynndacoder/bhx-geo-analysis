@@ -1,0 +1,57 @@
+source,field,dtype,domain,missing,meaning
+BHX raw toàn quốc,storeId,int64,"116 – 50,526",0,Mã cửa hàng duy nhất
+BHX raw toàn quốc,lat,float64,8.60021 – 21.9077,0,Vĩ độ (độ)
+BHX raw toàn quốc,lng,float64,104.485 – 109.384,0,Kinh độ (độ)
+BHX raw toàn quốc,storeLocation,str,"4,805 giá trị riêng",0,Tên/vị trí cửa hàng
+BHX raw toàn quốc,provinceId,int64,"1,000 – 1,033",0,Mã tỉnh theo website
+BHX raw toàn quốc,districtId,int64,"10,000 – 10,033",0,"Mã nguồn website, không dùng làm mã quận"
+BHX raw toàn quốc,wardId,int64,"100,000 – 103,317",0,Mã nguồn website
+BHX raw toàn quốc,isStoreVirtual,bool,False,0,Cửa hàng ảo
+BHX raw toàn quốc,openHour,str,12 giá trị riêng,0,Giờ mở cửa công bố
+BHX raw toàn quốc,storeAddress,str,"4,805 giá trị riêng",0,Địa chỉ công bố
+BHX raw toàn quốc,province_website,str,27 giá trị riêng,0,Danh mục tỉnh/thành trên website
+BHX raw toàn quốc,observed_at,str,27 giá trị riêng,0,Thời điểm thu thập
+BHX raw toàn quốc,checkpoint_file,str,27 giá trị riêng,0,Tên tệp checkpoint
+Nhu cầu TP.HCM,cell_id,int64,"0 – 469,706",0,Mã ô dân số
+Nhu cầu TP.HCM,lat,float64,8.63125 – 11.4996,0,Vĩ độ (độ)
+Nhu cầu TP.HCM,lng,float64,106.335 – 107.571,0,Kinh độ (độ)
+Nhu cầu TP.HCM,population,float64,0.000163 – 706.554,0,Dân số ước tính (người/ô)
+Nhu cầu TP.HCM,cell_area_km2,float64,0.00838084 – 0.00845371,0,Diện tích ô (km²)
+Nhu cầu TP.HCM,population_density_per_km2,float64,0.0193852 – 84097.9,0,Dân số trên km²
+Nhu cầu TP.HCM,snap_m,float64,0.000216391 – 299.991,23016,Khoảng cách tới đoạn đường gần nhất tìm được trong 300 m; cấu hình chính chỉ chấp nhận ≤ 150 m
+Nhu cầu TP.HCM,network_city150_m,float64,4.16145 – 42018.3,82589,"Khoảng cách tới BHX trong TP.HCM (m), null nếu chưa xác định"
+Nhu cầu TP.HCM,status,str,routed / no_snap / no_path,0,routed: có tuyến; no_path: có đường nhưng không tìm thấy tuyến đến BHX; no_snap: không ghép trong 150 m
+Nhu cầu TP.HCM,ward_index,int64,0 – 167,0,Chỉ số địa giới cấp xã
+Nhu cầu TP.HCM,ward_code,str,168 giá trị riêng,0,Mã địa giới HDX
+Nhu cầu TP.HCM,access_group,str,outside / unknown / covered,0,covered / outside / unknown theo RQ1
+Tổng hợp cấp xã TP.HCM,ward_code,str,168 giá trị riêng,0,Mã địa giới HDX
+Tổng hợp cấp xã TP.HCM,ward_name,str,168 giá trị riêng,0,Tên đơn vị cấp xã
+Tổng hợp cấp xã TP.HCM,area_km2,float64,0.908568 – 248.087,0,Diện tích địa giới (km²)
+Tổng hợp cấp xã TP.HCM,population,float64,2524.65 – 298313,0,Dân số ước tính trong địa giới (người)
+Tổng hợp cấp xã TP.HCM,store_count,float64,0 – 30,0,Số BHX trong địa giới
+Tổng hợp cấp xã TP.HCM,candidate_count,int64,3 – 447,0,Số ứng viên hợp lệ
+Tổng hợp cấp xã TP.HCM,covered,float64,0 – 275265,0,Dân số có tuyến trong 1 km
+Tổng hợp cấp xã TP.HCM,outside,float64,0 – 62953.2,0,Dân số có tuyến ngoài 1 km
+Tổng hợp cấp xã TP.HCM,unknown,float64,0 – 47424.4,0,Dân số chưa xác định tuyến
+Tổng hợp cấp xã TP.HCM,coverage_pct_routed,float64,0 – 100,2,Độ phủ trong nhóm có tuyến (%)
+Nguồn bổ trợ,population,float32,>= 0; nodata -99999,,Dân số WorldPop theo pixel
+Nguồn bổ trợ,geometry,Polygon/MultiPolygon,168 đơn vị cấp xã trong TP.HCM,,Ranh giới HDX
+Nguồn bổ trợ,adm2_pcode,String,Mã duy nhất,,Mã đơn vị cấp xã HDX
+Nguồn bổ trợ,highway,OSM tag,Tùy loại đường,,Loại đường
+Nguồn bổ trợ,foot,OSM tag,Có thể thiếu,,Quyền đi bộ
+Nguồn bổ trợ,access,OSM tag,Có thể thiếu,,Quyền tiếp cận
+Nguồn bổ trợ,sidewalk,OSM tag,Có thể thiếu,,Thông tin vỉa hè
+RQ2 TP.HCM,eligible_population,Float,>= 0 người,,Dân số ghép được vào mạng đường
+RQ2 TP.HCM,new_outside,Float,>= 0 người,,Dân số ngoài 1 km được phục vụ thêm
+RQ2 TP.HCM,new_no_path,Float,>= 0 người,,Dân số chưa có tuyến hiện trạng được phục vụ thêm
+RQ2 TP.HCM,newly_covered,Float,>= 0 người,,"Tổng hai nhóm mới được phục vụ, không đếm trùng"
+RQ2 TP.HCM,after_pct,Float,0–100,,Độ phủ sau mô phỏng trên mẫu số RQ2 cố định
+RQ2 TP.HCM,candidate_id,Integer,0 đến số ứng viên − 1,,Khóa ứng viên
+RQ2 TP.HCM,graph_node,Integer,Chỉ số nút hợp lệ,,Nút mạng đường của ứng viên
+RQ2 TP.HCM,lat / lng,Float,Tọa độ bên trong TP.HCM,,Vị trí ứng viên đại diện
+RQ2 TP.HCM,step,Integer,1–10,,Thứ tự chọn
+RQ2 TP.HCM,marginal_population,Float,>= 0 người,,Lợi ích biên tại một bước
+RQ2 TP.HCM,cumulative_population,Float,>= 0 người,,Lợi ích tích lũy
+RQ2 TP.HCM,before_pct,Float,0–100 hoặc null,,Độ phủ trước trên mẫu số RQ2
+RQ2 TP.HCM,gain_std,Float,>= 0 người,,Độ lệch chuẩn lợi ích Random
+RQ2 TP.HCM,overlap_ratio,Float,0–1,,Tỷ lệ lợi ích riêng bị chồng lấn

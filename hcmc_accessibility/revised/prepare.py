@@ -107,23 +107,27 @@ T['outside_pct_routed']=100*T.outside/T.routed_population.replace(0,np.nan)
 T['unknown_pct']=100*T.unknown/T.population.replace(0,np.nan)
 T['stores_per_10000']=10000*T.store_count/T.population.replace(0,np.nan)
 T.to_csv(O/'ward_summary.csv',index=False)
+assert np.all(sc==1) and np.all(dc==1) and np.all(cc==1)
+rq2=demand.pivot_table(index='ward_code',columns='status',values='population',aggfunc='sum',fill_value=0).reindex(ids,fill_value=0).reset_index()
+rq2.to_csv(O/'rq2_scope_population.csv',index=False)
 A.to_file(O/'wards.geojson',driver='GeoJSON')
 display=A.copy();display.geometry=display.to_crs(32648).simplify(25,preserve_topology=True).to_crs(4326)
 display.to_file(O/'wards_display.geojson',driver='GeoJSON')
 # Explicit high-value review records; none removed by distribution alone.
 demand.nlargest(20,'population_density_per_km2').to_csv(O/'density_outlier_review.csv',index=False)
 demand.nlargest(20,'network_city150_m').to_csv(O/'route_outlier_review.csv',index=False)
-# Coverage matrix identity; only demand with a known baseline and outside 1km can be gained.
-d=demand[demand.status.eq('routed')].reset_index(drop=True); cache=BASE/'matrix_cache'; p=d.population.to_numpy()
+# Coverage matrix identity; outside and no_path demand can be gained, no_snap excluded.
+d=demand[demand.status.isin(['routed','no_path'])].reset_index(drop=True); cache=BASE/'matrix_cache'; p=d.population.to_numpy()
 assert np.allclose(np.fromfile(cache/'population.bin',dtype='<f8'),p,rtol=1e-10,atol=1e-9)
 assert np.array_equal(np.fromfile(cache/'candidates.bin',dtype='<i4'),candidates.graph_node.to_numpy())
 rec=np.fromfile(cache/'coverage.bin',dtype=[('candidate','<i4'),('demand','<i4'),('dist','<f4')])
 assert rec['demand'].min()>=0 and rec['demand'].max()<len(d) and rec['candidate'].max()<len(candidates)
-elig=d.network_city150_m.to_numpy()>1000
+base_distance=d.network_city150_m.fillna(np.inf).to_numpy()
+elig=base_distance>1000
 rec=rec[(rec['dist']<=1000)&elig[rec['demand']]]
 # Check no duplicate candidate-demand, deterministic sorted.
 order=np.lexsort((rec['demand'],rec['candidate']));r=rec[order]; pair=r['candidate'].astype('i8')*len(d)+r['demand'];assert np.unique(pair).size==len(pair)
-np.savez_compressed(O/'coverage_model.npz',candidate=r['candidate'],demand=r['demand'],demand_cell_id=d.cell_id.to_numpy(),demand_ward=d.ward_index.to_numpy(),population=p,baseline_distance=d.network_city150_m.to_numpy(),candidate_ward=cw)
+np.savez_compressed(O/'coverage_model.npz',candidate=r['candidate'],demand=r['demand'],demand_cell_id=d.cell_id.to_numpy(),demand_ward=d.ward_index.to_numpy(),population=p,baseline_distance=base_distance,demand_no_path=d.status.eq('no_path').to_numpy(),candidate_ward=cw)
 # EDA profiles (nulls in optional metadata are not quality failures).
 profiles=[profile(raw.drop(columns='in_city'),'BHX checkpoint','raw'),profile(final,'BHX CSV','flattened'),profile(store,'BHX TP.HCM','after'),profile(allprops,'HDX admin2','raw'),profile(A.drop(columns='geometry'),'HDX TP.HCM','after'),profile(demand,'WorldPop+network','after')]
 pd.concat(profiles,ignore_index=True).to_csv(O/'field_profile.csv',index=False)
@@ -157,7 +161,7 @@ unc.to_csv(O/'unknown_routes.csv',index=False)
 audit=dict(raw_checkpoints=len(checkpoints),raw_rows=len(raw),raw_fields=len(raw.columns)-1,raw_null_cells=int(raw.drop(columns='in_city').isna().sum().sum()),raw_blank_cells=int(sum(raw[k].map(lambda x:isinstance(x,str) and not x.strip()).sum() for k in raw)),raw_duplicate_id_rows=int(raw.storeId.duplicated().sum()),raw_duplicate_coordinates=int(raw.duplicated(['lat','lng']).sum()),raw_invalid_coordinates=int((~valid).sum()),raw_outside_vietnam_bbox=int((~vn_box).sum()),raw_virtual=int(raw.isStoreVirtual.sum()),raw_reported_sum=int(chk.reported_total.sum()),footer_total=json.loads((ROOT/'data/crawl_audit.json').read_text())['footer_total'],raw_city_rows=int(inside_raw.sum()),flattened_rows=len(final),after_city_stores=len(store),raw_to_flat_unique_id_match=True,raw_to_flat_shared_fields_match=shared,flattened_generated_fields=sorted(set(final)-set(raw)),raw_fields_definition='checkpoint store keys + observation metadata + checkpoint_file; in_city generated for QA',city_label_raw_rows=int(raw.province_website.eq('Thành phố Hồ Chí Minh').sum()),stores_within_50m=len(near),ward_raw_national=len(allprops),ward_count=len(wards),geometry_invalid_before=invalid_before,ward_missing_store_count=int((sw<0).sum()),ward_tie_store_count=int((sc>1).sum()),ward_missing_population_cells=int((dw<0).sum()),ward_missing_population=float(demand.loc[dw<0,'population'].sum()),ward_tie_demand_count=int((dc>1).sum()),ward_missing_candidates=int((cw<0).sum()),ward_tie_candidates=int((cc>1).sum()),population_total=float(demand.population.sum()),routed_population=float(demand.loc[demand.status.eq('routed'),'population'].sum()),covered_population=float(demand.loc[demand.access_group.eq('covered'),'population'].sum()),outside_population=float(demand.loc[demand.access_group.eq('outside'),'population'].sum()),unknown_population=float(demand.loc[demand.access_group.eq('unknown'),'population'].sum()),candidate_count=len(candidates),matrix_records=len(rec),raster=meta)
 dump('audit.json',audit)
 # data lineage with counts and exact observed reasons
-flow=pd.DataFrame([('BHX','Raw checkpoint',len(raw),None,'27 file lưu phản hồi/metadata'),('BHX','CSV chuẩn hóa',len(final),len(raw)-len(final),'Đối chiếu ID, trường dữ liệu'),('BHX','Điểm trong ranh TP.HCM',len(store),len(final)-len(store),'Loại đúng phạm vi, không phải outlier'),('BHX','Gán được phường/xã',int((sw>=0).sum()),int((sw<0).sum()),'Point-in-polygon; chưa gán giữ riêng'),('WorldPop','Pixel trong ranh',meta['city_pixels'],meta['outside_pixels'],'Mask tâm pixel'),('WorldPop','Pixel dân số dương',len(demand),meta['city_pixels']-len(demand),'Nodata / 0 dân / âm nếu có'),('WorldPop','Có khoảng cách mạng',len(d),len(demand)-len(d),'Không loại khỏi tổng; nhóm chưa xác định riêng'),('HDX','Đơn vị hành chính toàn quốc',len(allprops),None,'Admin2 từ ZIP gốc'),('HDX','Đơn vị thuộc TP.HCM',len(wards),len(allprops)-len(wards),'Mã adm1 VNM.032')],columns=['dataset','stage','rows','not_in_stage','reason']);flow.to_csv(O/'data_flow.csv',index=False)
+flow=pd.DataFrame([('BHX','Raw checkpoint',len(raw),None,'27 file lưu phản hồi/metadata'),('BHX','CSV chuẩn hóa',len(final),len(raw)-len(final),'Đối chiếu ID, trường dữ liệu'),('BHX','Điểm trong ranh TP.HCM',len(store),len(final)-len(store),'Loại đúng phạm vi, không phải outlier'),('BHX','Gán được phường/xã',int((sw>=0).sum()),int((sw<0).sum()),'Point-in-polygon; chưa gán giữ riêng'),('WorldPop','Pixel trong ranh',meta['city_pixels'],meta['outside_pixels'],'Mask tâm pixel'),('WorldPop','Pixel dân số dương',len(demand),meta['city_pixels']-len(demand),'Nodata / 0 dân / âm nếu có'),('WorldPop','Có khoảng cách mạng',int(demand.status.eq('routed').sum()),int(demand.status.ne('routed').sum()),'Không loại khỏi tổng; nhóm chưa xác định riêng'),('HDX','Đơn vị hành chính toàn quốc',len(allprops),None,'Admin2 từ ZIP gốc'),('HDX','Đơn vị thuộc TP.HCM',len(wards),len(allprops)-len(wards),'Mã adm1 VNM.032')],columns=['dataset','stage','rows','not_in_stage','reason']);flow.to_csv(O/'data_flow.csv',index=False)
 print(json.dumps(audit,ensure_ascii=False,indent=2))
 print('Top wards\n',T.sort_values('outside',ascending=False)[['ward_name','population','store_count','outside','unknown','coverage_pct_routed']].head(10).to_string(index=False))
 # EDA plots with explicit scales. Figures support offline presentation.
