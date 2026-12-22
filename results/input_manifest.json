@@ -1,0 +1,61 @@
+{
+  "files": [
+    {
+      "path": "data/bhx_stores.csv",
+      "bytes": 2116039,
+      "sha256": "0bb9a9d44ac9e331ba403dd018f67c6d35cc6dc5f3ce5821af6a50edd30962f5"
+    },
+    {
+      "path": "data/crawl_audit.json",
+      "bytes": 557,
+      "sha256": "e94d339ca374065c8b54f26976e06b8351bf821e420b299adb3d136d0cc7939e"
+    },
+    {
+      "path": "data/validation.json",
+      "bytes": 404,
+      "sha256": "199a0184f5dff12b7fb673bb2e869746ca55d0893d3b8746218ecd2fa87a9ca0"
+    },
+    {
+      "path": "data/external/vnm_admin1.geojson",
+      "bytes": 19955778,
+      "sha256": "3e120e9f5cde481fad37de0be01d2c93aa1c6d5bab7596f968c018251e68599a"
+    },
+    {
+      "path": "data/external/vnm_pop_2026_cn_100m.tif",
+      "bytes": 75555127,
+      "sha256": "bfac1b51f39d0a3b93788dce57125422b8f463a67df0ba30da3ad11ef77f68ed"
+    },
+    {
+      "path": "data/external/vietnam-latest.osm.pbf",
+      "bytes": 335981928,
+      "sha256": "1ae6ec75ef57335f0f4115c0d43e47e2a0c4c6e5f445f5958905c7729a384033"
+    },
+    {
+      "path": "outputs/store_province_join.csv",
+      "bytes": 2524677,
+      "sha256": "5006d818e7beb72c914c9bcacfcee417d59b8576a1334be836eff40fad6154db"
+    },
+    {
+      "path": "hcmc_accessibility/outputs/walking_graph.npz",
+      "bytes": 44543536,
+      "sha256": "4b111b78e44dc50fbb570348cd8bb1bedaef55c3d6b8fbc371664737fd13ad55"
+    },
+    {
+      "path": "hcmc_accessibility/outputs/walking_nodes.npz",
+      "bytes": 37155335,
+      "sha256": "d502280a6a5f75c18a73b65d3a857d18055ae12533a9c69a724cf7ec84c827ba"
+    },
+    {
+      "path": "hcmc_accessibility/outputs/hcmc_demand_accessibility.csv.gz",
+      "bytes": 28231283,
+      "sha256": "5c9934a41be08b6f439b3ec88499f618bc1ed08acb5d4699267028a649719023"
+    }
+  ],
+  "python": "3.13.16",
+  "numpy": "2.5.5",
+  "pandas": "3.1.2",
+  "shapely": "2.2.0",
+  "scipy": "1.18.1",
+  "geopandas": "1.2.1",
+  "command": "hcmc_accessibility/scripts/edge_accessibility.py"
+}

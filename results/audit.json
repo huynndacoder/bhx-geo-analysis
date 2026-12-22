@@ -1,0 +1,80 @@
+{
+  "raw_checkpoints": 27,
+  "raw_rows": 4805,
+  "raw_fields": 13,
+  "raw_null_cells": 0,
+  "raw_blank_cells": 0,
+  "raw_duplicate_id_rows": 0,
+  "raw_duplicate_coordinates": 0,
+  "raw_invalid_coordinates": 0,
+  "raw_outside_vietnam_bbox": 0,
+  "raw_virtual": 0,
+  "raw_reported_sum": 4805,
+  "footer_total": 4799,
+  "raw_city_rows": 1205,
+  "flattened_rows": 4805,
+  "after_city_stores": 1205,
+  "raw_to_flat_unique_id_match": true,
+  "raw_to_flat_shared_fields_match": [
+    "storeId",
+    "storeAddress",
+    "storeLocation",
+    "lat",
+    "lng",
+    "provinceId",
+    "districtId",
+    "wardId",
+    "isStoreVirtual",
+    "openHour",
+    "province_website",
+    "observed_at"
+  ],
+  "flattened_generated_fields": [
+    "source_url"
+  ],
+  "raw_fields_definition": "checkpoint store keys + observation metadata + checkpoint_file; in_city generated for QA",
+  "city_label_raw_rows": 1206,
+  "stores_within_50m": 4,
+  "ward_raw_national": 3319,
+  "ward_count": 168,
+  "geometry_invalid_before": 0,
+  "ward_missing_store_count": 0,
+  "ward_tie_store_count": 0,
+  "ward_missing_population_cells": 0,
+  "ward_missing_population": 0.0,
+  "ward_tie_demand_count": 0,
+  "ward_missing_candidates": 0,
+  "ward_tie_candidates": 0,
+  "population_total": 13313322.960465865,
+  "routed_population": 12857946.483056419,
+  "covered_population": 10073580.15167179,
+  "outside_population": 2784366.3313846313,
+  "unknown_population": 455376.47740944545,
+  "candidate_count": 19083,
+  "matrix_records": 1193381,
+  "raster": {
+    "shape_full": [
+      17977,
+      8791
+    ],
+    "bbox_shape": [
+      3449,
+      1496
+    ],
+    "dtype": "float32",
+    "crs": "EPSG:4326",
+    "nodata": -99999.0,
+    "resolution": [
+      0.00083333333,
+      0.00083333333
+    ],
+    "bbox_pixels": 5159704,
+    "city_pixels": 803359,
+    "outside_pixels": 4356345,
+    "city_nodata": 333506,
+    "city_zero": 146,
+    "city_negative_non_nodata": 0,
+    "city_positive": 469707,
+    "city_population": 13313322.96046587
+  }
+}

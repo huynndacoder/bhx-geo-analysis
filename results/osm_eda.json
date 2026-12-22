@@ -1,0 +1,57 @@
+{
+  "raw_scope": "National PBF, all ways and highway-tagged ways; not comparable directly with city-buffer graph segments",
+  "raw_counts": {
+    "all_ways": 4826819,
+    "highway_ways": 3172992,
+    "ways_less_than_2_refs": 0
+  },
+  "raw_optional_tags_missing": {
+    "foot": 3162872,
+    "access": 3152561,
+    "sidewalk": 3159162
+  },
+  "after_scope": "TP.HCM bounding rectangle plus 0.12\u00b0 margin; pedestrian approximation",
+  "accepted_ways": 531134,
+  "road_types_by_segments": {
+    "trunk": 2194,
+    "service": 639509,
+    "residential": 1881646,
+    "track": 141512,
+    "tertiary": 177162,
+    "unclassified": 153997,
+    "secondary": 89335,
+    "primary": 55424,
+    "primary_link": 3917,
+    "footway": 102053,
+    "tertiary_link": 1639,
+    "secondary_link": 2527,
+    "pedestrian": 15179,
+    "steps": 884,
+    "path": 29527,
+    "road": 556,
+    "living_street": 6778,
+    "cycleway": 1098,
+    "trunk_link": 23,
+    "corridor": 47
+  },
+  "after": {
+    "graph_nodes": 3170411,
+    "undirected_edges": 3303679,
+    "components": 8068,
+    "largest_component_nodes": 2702837,
+    "self_loops": 0,
+    "nonfinite_edges": 0,
+    "nonpositive_edges": 0,
+    "asymmetry_nnz": 0,
+    "length_m_quantiles": {
+      "min": 0.010929934767351194,
+      "q1": 6.904237167077997,
+      "median": 16.02266963994055,
+      "q3": 37.143050742049724,
+      "p95": 104.68732999501925,
+      "p99": 213.8552864696262,
+      "max": 3538.7885455482806
+    },
+    "edge_length_km": 102101.51155655806
+  }
+}

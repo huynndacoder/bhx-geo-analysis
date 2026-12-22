@@ -1,0 +1,2 @@
+threshold_m,method,budget,new_covered_population,final_coverage_pct
+1000,network_greedy,10,138977.49891018122,79.42603948491764

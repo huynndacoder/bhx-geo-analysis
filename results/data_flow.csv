@@ -1,0 +1,10 @@
+dataset,stage,rows,not_in_stage,reason
+BHX,Raw checkpoint,4805,,27 file lưu phản hồi/metadata
+BHX,CSV chuẩn hóa,4805,0.0,"Đối chiếu ID, trường dữ liệu"
+BHX,Điểm trong ranh TP.HCM,1205,3600.0,"Loại đúng phạm vi, không phải outlier"
+BHX,Gán được phường/xã,1205,0.0,Point-in-polygon; chưa gán giữ riêng
+WorldPop,Pixel trong ranh,803359,4356345.0,Mask tâm pixel
+WorldPop,Pixel dân số dương,469707,333652.0,Nodata / 0 dân / âm nếu có
+WorldPop,Có khoảng cách mạng,387118,82589.0,Không loại khỏi tổng; nhóm chưa xác định riêng
+HDX,Đơn vị hành chính toàn quốc,3319,,Admin2 từ ZIP gốc
+HDX,Đơn vị thuộc TP.HCM,168,3151.0,Mã adm1 VNM.032

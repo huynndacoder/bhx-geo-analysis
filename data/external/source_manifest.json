@@ -1,0 +1,30 @@
+[
+  {
+    "dataset": "Viet Nam - Subnational Administrative Boundaries",
+    "dataset_page": "https://data.humdata.org/dataset/cod-ab-vnm",
+    "dataset_id": "3cb544a9-9d04-4f54-94e2-93230efd8ceb",
+    "resource_id": "52e5c458-419a-4955-9c5e-5dbd8812d8b3",
+    "download_url": "https://data.humdata.org/dataset/3cb544a9-9d04-4f54-94e2-93230efd8ceb/resource/52e5c458-419a-4955-9c5e-5dbd8812d8b3/download/vnm_admin_boundaries.geojson.zip",
+    "name": "vnm_admin_boundaries.geojson.zip",
+    "bytes": 77350905,
+    "sha256": "c89c3c9b41bb5718646f029849d987807cde984f45d4fa0bcc599e86b5e8c40b",
+    "license": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+    "license_url": "http://creativecommons.org/licenses/by/3.0/igo/legalcode",
+    "dataset_metadata_modified": "2026-12-18T16:18:24.833323",
+    "retrieved_at": "2026-12-20T16:15:19.020473+00:00"
+  },
+  {
+    "dataset": "Viet Nam - Spatial Distribution of Population (2015-2030)",
+    "dataset_page": "https://data.humdata.org/dataset/worldpop-population-counts-2015-2030-vnm",
+    "dataset_id": "35a6e1f0-947a-4a78-99c3-df0eccdd17ec",
+    "resource_id": "0423fb83-ffc3-4fd3-81a7-a2771ee9c783",
+    "download_url": "https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2026/VNM/v1/100m/constrained/vnm_pop_2026_CN_100m_R2025A_v1.tif",
+    "name": "vnm_pop_2026_cn_100m.tif",
+    "bytes": 75555127,
+    "sha256": "bfac1b51f39d0a3b93788dce57125422b8f463a67df0ba30da3ad11ef77f68ed",
+    "license": "Creative Commons Attribution International (CC BY)",
+    "license_url": "http://www.opendefinition.org/licenses/cc-by",
+    "dataset_metadata_modified": "2026-12-16T09:29:20.509377",
+    "retrieved_at": "2026-12-20T16:18:14.602300+00:00"
+  }
+]

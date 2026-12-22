@@ -1,0 +1,7 @@
+{
+  "source": "https://download.geofabrik.de/asia/vietnam-latest.osm.pbf",
+  "sha256": "1ae6ec75ef57335f0f4115c0d43e47e2a0c4c6e5f445f5958905c7729a384033",
+  "bytes": 335981928,
+  "attribution": "© OpenStreetMap contributors; ODbL; Geofabrik distribution",
+  "snapshot_note": "Saved snapshot used for coursework, not live latest"
+}

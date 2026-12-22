@@ -1,0 +1,34 @@
+# Local dependencies and IDE
+.venv*/
+.deps/
+__pycache__/
+*.py[cod]
+.vscode/
+.idea/
+.DS_Store
+.env
+.env.*
+*.pem
+*.key
+**/secrets.toml
+*.log
+*.partial
+
+# Raw snapshots and large/private derived artifacts (never publish by default).
+!/data/
+/data/*
+!/data/external/
+/data/external/*
+!/data/external/source_manifest.json
+!/data/external/osm_source.json
+/outputs/
+/hcmc_accessibility/outputs/
+/hcmc_accessibility/runs/
+/hcmc_accessibility/revised/outputs/
+/hcmc_accessibility/revised/figures/
+*.pbf
+*.tif
+*.npz
+*.bin
+*.zip
+*.b64

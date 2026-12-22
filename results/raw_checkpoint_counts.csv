@@ -1,0 +1,28 @@
+file,province,reported_total,actual_rows,difference,observed_at
+province_01.json,Thành phố Hồ Chí Minh,1206,1206,0,2026-12-20T16:32:44+07:00
+province_02.json,Thành phố Bắc Ninh,143,143,0,2026-12-20T16:33:48+07:00
+province_03.json,Thành phố Cần Thơ,231,231,0,2026-12-20T16:34:01+07:00
+province_04.json,Thành phố Đà Nẵng,155,155,0,2026-12-20T16:34:09+07:00
+province_05.json,Thành phố Đồng Nai,311,311,0,2026-12-20T16:34:27+07:00
+province_06.json,Thành phố Hà Nội,219,219,0,2026-12-20T16:34:39+07:00
+province_07.json,Thành phố Hải Phòng,181,181,0,2026-12-20T16:34:48+07:00
+province_08.json,Thành phố Huế,57,57,0,2026-12-20T16:34:51+07:00
+province_09.json,Thành phố Quảng Ninh,61,61,0,2026-12-20T16:34:55+07:00
+province_10.json,Tỉnh An Giang,189,189,0,2026-12-20T16:35:05+07:00
+province_11.json,Tỉnh Cà Mau,102,102,0,2026-12-20T16:35:10+07:00
+province_12.json,Tỉnh Đắk Lắk,112,112,0,2026-12-20T16:35:16+07:00
+province_13.json,Tỉnh Đồng Tháp,191,191,0,2026-12-20T16:35:33+07:00
+province_14.json,Tỉnh Gia Lai,89,89,0,2026-12-20T16:35:38+07:00
+province_15.json,Tỉnh Hà Tĩnh,76,76,0,2026-12-20T16:35:42+07:00
+province_16.json,Tỉnh Hưng Yên,97,97,0,2026-12-20T16:35:48+07:00
+province_17.json,Tỉnh Khánh Hòa,93,93,0,2026-12-20T16:35:53+07:00
+province_18.json,Tỉnh Lâm Đồng,212,212,0,2026-12-20T16:36:04+07:00
+province_19.json,Tỉnh Nghệ An,118,118,0,2026-12-20T16:36:10+07:00
+province_20.json,Tỉnh Ninh Bình,113,113,0,2026-12-20T19:56:09+07:00
+province_21.json,Tỉnh Phú Thọ,149,149,0,2026-12-20T19:56:17+07:00
+province_22.json,Tỉnh Quảng Ngãi,43,43,0,2026-12-20T19:56:19+07:00
+province_23.json,Tỉnh Quảng Trị,77,77,0,2026-12-20T19:56:23+07:00
+province_24.json,Tỉnh Tây Ninh,244,244,0,2026-12-20T19:56:36+07:00
+province_25.json,Tỉnh Thái Nguyên,52,52,0,2026-12-20T19:56:39+07:00
+province_26.json,Tỉnh Thanh Hóa,92,92,0,2026-12-20T19:56:44+07:00
+province_27.json,Tỉnh Vĩnh Long,192,192,0,2026-12-20T19:56:56+07:00

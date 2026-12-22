@@ -1,0 +1,4 @@
+ward_code,ward_name,requested,selected,matrix_gain,full_dijkstra_gain,absolute_diff,mismatch_cells
+VNM.032.066,Củ Chi,3,3,16277.14507693611,16277.14507693611,0.0,0
+VNM.032.117,Lái Thiêu,3,3,26656.431095838547,26656.431095838547,0.0,0
+VNM.032.119,Long Hải,3,3,32608.95742446184,32608.95742446184,0.0,0
