@@ -196,6 +196,52 @@ elif page=='after':
     e=W.copy();e['store_density']=e.store_count/e.area_km2
     st.plotly_chart(px.scatter(e,x='density_per_km2',y='store_density',hover_name='ward_name',size='population',labels={'density_per_km2':'Mật độ dân số (người/km²)','store_density':'Mật độ BHX (cửa hàng/km²)'},log_x=True,log_y=False,height=440),width='stretch')
     show_table(W[['ward_name','area_km2','population','density_per_km2','store_count','stores_per_10000']].sort_values('population',ascending=False))
+    st.subheader('Phân tích tương quan các chỉ số')
+    correlation_labels={
+        'population':'Dân số','area_km2':'Diện tích (km²)',
+        'density_per_km2':'Mật độ dân số','store_count':'Số cửa hàng BHX',
+        'store_density':'Mật độ BHX','stores_per_10000':'BHX / 10.000 dân',
+        'coverage_pct_routed':'Độ phủ 1 km (có tuyến)','unknown_pct':'Tỷ lệ chưa xác định tuyến',
+    }
+    correlation_data=e[list(correlation_labels)].replace([np.inf,-np.inf],np.nan)
+    method=st.radio('Phương pháp tương quan',['Spearman','Pearson'],horizontal=True,key='correlation_method')
+    correlation=correlation_data.corr(method=method.lower(),min_periods=2)
+    valid=correlation_data.notna().astype(int)
+    pair_counts=valid.T @ valid
+    tick_labels=list(correlation_labels.values())
+    matrix=go.Figure(go.Heatmap(
+        z=correlation.to_numpy(),x=tick_labels,y=tick_labels,
+        zmin=-1,zmax=1,zmid=0,colorscale=[[0,'#d77d72'],[.5,'#ffffff'],[1,'#70a6d3']],
+        text=correlation.round(2).to_numpy(),texttemplate='%{text:.2f}',textfont=dict(color='#111111',size=13),
+        customdata=pair_counts.to_numpy(),xgap=2,ygap=2,
+        colorbar=dict(title='Hệ số',tickvals=[-1,-.5,0,.5,1]),
+        hovertemplate='%{y} × %{x}<br>Hệ số: %{z:.3f}<br>Số địa giới: %{customdata}<extra></extra>',
+    ))
+    matrix.update_layout(template='plotly_white',height=560,margin=dict(l=10,r=10,t=20,b=10),font=dict(color='#111111'))
+    matrix.update_yaxes(autorange='reversed',automargin=True)
+    matrix.update_xaxes(tickangle=-35,automargin=True)
+    st.plotly_chart(matrix,width='stretch')
+    st.caption(f"Tính theo {len(e)} đơn vị cấp xã; mỗi cặp biến chỉ sử dụng các địa giới có đủ dữ liệu. Độ phủ 1 km tính trên dân số có tuyến.")
+    pairs={
+        'BHX / 10.000 dân và độ phủ 1 km':('stores_per_10000','coverage_pct_routed'),
+        'Dân số và số cửa hàng BHX':('population','store_count'),
+        'Mật độ cửa hàng và độ phủ 1 km':('store_density','coverage_pct_routed'),
+        'Mật độ dân số và mật độ cửa hàng':('density_per_km2','store_density'),
+    }
+    selected_pair=st.selectbox('Mối tương quan cần xem',list(pairs),key='correlation_pair')
+    x,y=pairs[selected_pair]
+    points=e[['ward_name',x,y]].replace([np.inf,-np.inf],np.nan).dropna(subset=[x,y])
+    stat=correlation.loc[x,y]
+    st.write(f"**{method}: {stat:.2f}** · {len(points)} địa giới")
+    scatter_labels={**correlation_labels,'population':'Dân số ước tính (người)',
+                    'density_per_km2':'Mật độ dân số (người/km²)',
+                    'store_density':'Mật độ BHX (cửa hàng/km²)',
+                    'coverage_pct_routed':'Độ phủ 1 km trên dân số có tuyến (%)'}
+    scatter=px.scatter(points,x=x,y=y,hover_name='ward_name',labels=scatter_labels,height=390)
+    scatter.update_traces(marker=dict(size=8,opacity=.75))
+    st.plotly_chart(scatter,width='stretch')
+    st.write(f"Số cửa hàng trên 10.000 dân có tương quan {method} với độ phủ 1 km là {correlation.loc['stores_per_10000','coverage_pct_routed']:.2f}. Chỉ đếm cửa hàng trên đầu người chưa phản ánh đầy đủ khả năng tiếp cận.")
+    st.caption('Hai biến mật độ cùng chia cho diện tích địa giới. Tương quan không đồng nghĩa với quan hệ nhân quả.')
     with st.expander('Xem cấu trúc dữ liệu và giá trị thiếu sau xử lý'):show_table(D['fields'][D['fields'].stage.eq('after')])
 elif page=='access':
     st.title('RQ1 · Khả năng tiếp cận BHX')
