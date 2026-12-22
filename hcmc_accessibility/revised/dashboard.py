@@ -172,7 +172,6 @@ elif page=='after':
     st.title('Khám phá dữ liệu sau xử lý')
     st.caption('Các bước lọc dữ liệu, số lượng giữ lại và lý do xử lý.')
     show_table(pd.read_csv(O/'data_flow.csv'))
-    st.caption('Những ô dân số chưa xác định tuyến vẫn được giữ trong tổng dân số. Cột số mục ngoài nhóm không phải số bản ghi đã xóa.')
     st.subheader('Quy trình phân tích')
     st.image(str(P/'figures/analysis_pipeline.png'),width='stretch')
     with st.expander('Ý nghĩa các trường sau xử lý'):
@@ -180,7 +179,6 @@ elif page=='after':
     st.subheader('Cửa hàng BHX trong TP.HCM')
     st.write(f"Website liệt kê {f(a['city_label_raw_rows'])} cửa hàng thuộc TP.HCM. Khi đối chiếu tọa độ với ranh giới hành chính, nhóm xác định {f(a['after_city_stores'])} cửa hàng nằm trong thành phố. Một cửa hàng có tọa độ nằm ngoài ranh giới được tách riêng để rà soát.")
     show_table(pd.read_csv(O/'label_boundary_review.csv'))
-    st.write('Hai cặp cửa hàng có tọa độ rất gần nhau. Nhóm vẫn giữ riêng từng cửa hàng vì mã và địa chỉ khác nhau, chưa có căn cứ để xác định đây là bản ghi trùng.')
     show_table(pd.read_csv(O/'nearby_store_review.csv'))
     show_table(D['num'].query("source=='BHX' and stage in ['raw_city','after_city']"))
     st.subheader('Dân số và chất lượng mạng đường')
@@ -193,12 +191,10 @@ elif page=='after':
         show_table(pd.read_csv(O/'density_outlier_review.csv'))
         show_table(pd.read_csv(O/'route_outlier_review.csv'))
     ga=D['osm']['after'];st.write(f"Mạng đường đi bộ sau xử lý có {f(ga['graph_nodes'])} nút, {f(ga['undirected_edges'])} cạnh và {f(ga['components'])} thành phần liên thông. Tất cả các cạnh có độ dài hữu hạn, lớn hơn 0 và nối hai nút khác nhau.")
-    st.caption('Mạng đường bao gồm TP.HCM và vùng đệm để tránh cắt tuyến ở ranh giới. Dữ liệu có thể thiếu kết nối, vì vậy nhóm giữ riêng các ô chưa xác định được tuyến đến BHX.')
     st.subheader('Phân bố dân số và cửa hàng theo đơn vị cấp xã')
     st.write('Tất cả cửa hàng, ô dân số và vị trí ứng viên trong TP.HCM đều xác định được phường, xã hoặc đặc khu tương ứng theo ranh giới HDX.')
     e=W.copy();e['store_density']=e.store_count/e.area_km2
     st.plotly_chart(px.scatter(e,x='density_per_km2',y='store_density',hover_name='ward_name',size='population',labels={'density_per_km2':'Mật độ dân số (người/km²)','store_density':'Mật độ BHX (cửa hàng/km²)'},log_x=True,log_y=False,height=440),width='stretch')
-    st.caption('Hai chỉ số đều được tính trên cùng diện tích của địa giới. Biểu đồ mô tả mối liên hệ giữa chúng, chưa đủ để kết luận mật độ dân số quyết định mật độ cửa hàng.')
     show_table(W[['ward_name','area_km2','population','density_per_km2','store_count','stores_per_10000']].sort_values('population',ascending=False))
     with st.expander('Xem cấu trúc dữ liệu và giá trị thiếu sau xử lý'):show_table(D['fields'][D['fields'].stage.eq('after')])
 elif page=='access':
